@@ -1,12 +1,26 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { bookings, features, rooms } from "./data";
+import { AuthModal } from "./components/AuthModal";
+import { BookingModal } from "./components/BookingModal";
+import { MyBookingsPanel } from "./components/MyBookingsPanel";
+import { features } from "./data";
+import { getCurrentUser, onAuthStateChange, signOut } from "./services/auth";
+import {
+  cancelBooking,
+  fetchBookingsByDate,
+  fetchMyBookings,
+  fetchRooms,
+  getTodayVnDate,
+} from "./services/bookings";
+import type { AuthUser, Booking, Room } from "./types/booking";
 import "./App.css";
 
 gsap.registerPlugin(ScrollTrigger);
 
 type View = "overview" | "schedule" | "learning";
+
+const SCHEDULE_HOURS = Array.from({ length: 14 }, (_, i) => i + 7);
 
 const IMAGES = {
   hero: "https://lh3.googleusercontent.com/aida-public/AB6AXuAOLWpCFHlZLUoxLjS0zyOxuOeXZxPej026bb4IA6PcAOryU6m2H4kJjM-aT9_KoznVlDY0L3E4Uu9fyXBfC6pQkO6T2i7f4HjA_03j0PxdSIrfqIPDizlJXoi1sl5j8U8DpTZ7c6TMi9Q0wk39D78P-RQtWdCA2CsfKipu1vSD8jttmHfNFh1N3wqG5Vm47tpu0Iaz9kcSH10igi9l0ke6CSgZTBLjy7nLAb0TRNrrXJI_aPFwkSUWIRVejpsnazw",
@@ -43,9 +57,9 @@ const FEATURED_CARDS = [
   },
   {
     id: "all",
-    badge: "02/12/2026",
-    title: "Lịch phòng mẫu",
-    subtitle: "Khung giờ 08:00 – 12:00",
+    badge: "Hôm nay",
+    title: "Lịch phòng học",
+    subtitle: "Khung giờ 07:00 – 21:00",
     location: "Tất cả phòng học",
     image: IMAGES.roomA,
   },
@@ -195,7 +209,193 @@ function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const [notice, setNotice] = useState("");
   const [activeCardOffset, setActiveCardOffset] = useState(0);
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [bookingModalOpen, setBookingModalOpen] = useState(false);
+  const [bookingDefaults, setBookingDefaults] = useState<{
+    roomId?: string;
+    startHour?: number;
+  }>({});
+  const [selectedDate, setSelectedDate] = useState(() => getTodayVnDate());
+  const [rooms, setRooms] = useState<Room[]>([]);
+  const [roomsLoading, setRoomsLoading] = useState(true);
+  const [roomsError, setRoomsError] = useState("");
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [loadedScheduleKey, setLoadedScheduleKey] = useState("");
+  const [bookingsError, setBookingsError] = useState("");
+  const [myBookings, setMyBookings] = useState<Booking[]>([]);
+  const [loadedMyBookingsKey, setLoadedMyBookingsKey] = useState("");
+  const [myBookingsError, setMyBookingsError] = useState("");
+  const [scheduleRefreshToken, setScheduleRefreshToken] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
+  const currentScheduleKey = `${selectedDate}:${room}:${scheduleRefreshToken}`;
+  const bookingsLoading = loadedScheduleKey !== currentScheduleKey;
+  const currentMyBookingsKey = authUser
+    ? `${authUser.id}:${scheduleRefreshToken}`
+    : "";
+  const myBookingsLoading = Boolean(
+    authUser && loadedMyBookingsKey !== currentMyBookingsKey,
+  );
+  const isScheduleLoading = roomsLoading || bookingsLoading;
+  const combinedScheduleError = roomsError || bookingsError;
+
+  useEffect(() => {
+    let active = true;
+    fetchRooms()
+      .then((data) => {
+        if (active) {
+          setRooms(data);
+          setRoomsError("");
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          setRoomsError(
+            err instanceof Error
+              ? err.message
+              : "Không thể tải danh sách phòng.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setRoomsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const key = `${selectedDate}:${room}:${scheduleRefreshToken}`;
+
+    fetchBookingsByDate(selectedDate, room)
+      .then((data) => {
+        if (active) {
+          setBookings(data);
+          setBookingsError("");
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          setBookings([]);
+          setBookingsError(
+            err instanceof Error ? err.message : "Không thể tải lịch phòng.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoadedScheduleKey(key);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [selectedDate, room, scheduleRefreshToken]);
+
+  function resetMyBookingsState() {
+    setMyBookings([]);
+    setMyBookingsError("");
+    setLoadedMyBookingsKey("");
+  }
+
+  useEffect(() => {
+    let active = true;
+    let lastUserId: string | null = null;
+
+    function applyAuthUser(user: AuthUser | null) {
+      if (!active) return;
+      const nextUserId = user?.id ?? null;
+      if (nextUserId !== lastUserId) {
+        lastUserId = nextUserId;
+        resetMyBookingsState();
+      }
+      setAuthUser(user);
+    }
+
+    getCurrentUser()
+      .then((user) => {
+        applyAuthUser(user);
+      })
+      .catch(() => {
+        applyAuthUser(null);
+      });
+
+    const unsubscribe = onAuthStateChange((user) => {
+      applyAuthUser(user);
+    });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!authUser) {
+      return;
+    }
+
+    let active = true;
+    const key = `${authUser.id}:${scheduleRefreshToken}`;
+
+    fetchMyBookings(authUser.id)
+      .then((data) => {
+        if (active) {
+          setMyBookings(data);
+          setMyBookingsError("");
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          setMyBookings([]);
+          setMyBookingsError(
+            err instanceof Error
+              ? err.message
+              : "Không thể tải lịch đặt phòng của bạn.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoadedMyBookingsKey(key);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [authUser, scheduleRefreshToken]);
+
+  async function handleCancelBooking(bookingId: string) {
+    await cancelBooking(bookingId);
+    setNotice("Đã hủy lịch đặt phòng thành công.");
+    setScheduleRefreshToken((prev) => prev + 1);
+  }
+
+  async function handleSignOut() {
+    try {
+      await signOut();
+      setAuthUser(null);
+      resetMyBookingsState();
+    } catch (err) {
+      setNotice(
+        err instanceof Error ? err.message : "Không thể đăng xuất lúc này.",
+      );
+    }
+  }
+
+  function openBookingModal(roomId?: string, startHour?: number) {
+    if (!authUser) {
+      setNotice("Vui lòng đăng nhập để đặt phòng.");
+      setAuthModalOpen(true);
+      return;
+    }
+    setBookingDefaults({
+      roomId: roomId ?? (room !== "all" ? room : rooms[0]?.id),
+      startHour,
+    });
+    setBookingModalOpen(true);
+  }
 
   useLayoutEffect(() => {
     const mm = gsap.matchMedia();
@@ -357,10 +557,32 @@ function App() {
             <button
               type="button"
               className="rb-btn rb-btn-navy"
-              onClick={() => navigateTo("schedule")}
+              onClick={() => openBookingModal()}
             >
               Đặt phòng ngay
             </button>
+            {authUser ? (
+              <div className="rb-auth-user">
+                <span className="rb-auth-email" title={authUser.email}>
+                  {authUser.email}
+                </span>
+                <button
+                  type="button"
+                  className="rb-btn rb-btn-outline rb-auth-trigger"
+                  onClick={handleSignOut}
+                >
+                  Đăng xuất
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="rb-btn rb-btn-outline rb-auth-trigger"
+                onClick={() => setAuthModalOpen(true)}
+              >
+                Đăng nhập
+              </button>
+            )}
             <button
               type="button"
               className="rb-avatar-btn"
@@ -375,6 +597,18 @@ function App() {
 
       <main className="rb-main">
         <div className="rb-container">
+          {notice && (
+            <div className="rb-notice" role="status">
+              <span>{notice}</span>
+              <button
+                type="button"
+                aria-label="Đóng thông báo"
+                onClick={() => setNotice("")}
+              >
+                ×
+              </button>
+            </div>
+          )}
           {view === "overview" && (
             <div className="rb-stack">
               {/* 1. Hero Section */}
@@ -449,7 +683,7 @@ function App() {
                       <span className="rb-stat-icon">
                         <Icon name="room" size={16} />
                       </span>
-                      <div className="rb-stat-val">3 Phòng</div>
+                      <div className="rb-stat-val">{rooms.length || 3} Phòng</div>
                       <div className="rb-stat-label">Tầng 2 &amp; Tầng 3</div>
                     </div>
                     <div>
@@ -463,8 +697,8 @@ function App() {
                       <span className="rb-stat-icon">
                         <Icon name="clock" size={16} />
                       </span>
-                      <div className="rb-stat-val">08–12h</div>
-                      <div className="rb-stat-label">Lịch mẫu 02/12</div>
+                      <div className="rb-stat-val">07–21h</div>
+                      <div className="rb-stat-label">Lịch thực tế VN</div>
                     </div>
                   </div>
                 </div>
@@ -685,12 +919,12 @@ function App() {
               <div className="rb-subpage-head">
                 <div className="rb-eyebrow">
                   <span className="rb-eyebrow-line" />
-                  <span>Khám phá giao diện dự kiến</span>
+                  <span>Lịch phòng trực tuyến</span>
                 </div>
-                <h1>Lịch phòng mẫu</h1>
+                <h1>Lịch phòng học</h1>
                 <p>
-                  Dữ liệu cố định ngày 02/12/2026. Chưa kết nối API hoặc
-                  database.
+                  Dữ liệu thời gian thực từ Supabase theo múi giờ Việt Nam
+                  (Asia/Ho_Chi_Minh).
                 </p>
               </div>
 
@@ -715,46 +949,41 @@ function App() {
                   ))}
                 </div>
                 <div className="rb-filter-group">
-                  <span style={{ fontSize: 13, color: "var(--slate)" }}>
-                    Thứ Tư, 02 tháng 12, 2026
-                  </span>
+                  <input
+                    type="date"
+                    aria-label="Chọn ngày"
+                    className="rb-date-input"
+                    value={selectedDate}
+                    onChange={(e) => {
+                      if (e.target.value) setSelectedDate(e.target.value);
+                    }}
+                  />
                   <button
                     type="button"
                     className="rb-btn rb-btn-navy"
-                    onClick={() =>
-                      setNotice(
-                        "Đặt phòng là chức năng dự kiến cho slot 4. Bản starter chưa tạo hoặc lưu lịch đặt.",
-                      )
-                    }
+                    onClick={() => openBookingModal()}
                   >
-                    Đặt phòng · xem phạm vi
+                    Đặt phòng
                   </button>
                 </div>
               </div>
 
-              {notice && (
-                <div className="rb-notice" role="status">
-                  <span>{notice}</span>
-                  <button
-                    type="button"
-                    aria-label="Đóng thông báo"
-                    onClick={() => setNotice("")}
-                  >
-                    ×
-                  </button>
+              {combinedScheduleError && (
+                <div className="rb-schedule-error" role="alert">
+                  {combinedScheduleError}
                 </div>
               )}
 
               <div className="rb-table-card">
                 <table className="rb-table">
                   <caption>
-                    Lịch minh họa — các ô trống chưa được kiểm tra khả dụng thực
-                    tế
+                    Lịch phòng ngày {selectedDate} (07:00–21:00 · Asia/Ho_Chi_Minh)
+                    {isScheduleLoading ? " — Đang tải dữ liệu..." : ""}
                   </caption>
                   <thead>
                     <tr>
                       <th scope="col">Phòng / giờ</th>
-                      {[8, 9, 10, 11, 12].map((hour) => (
+                      {SCHEDULE_HOURS.map((hour) => (
                         <th scope="col" key={hour}>
                           {String(hour).padStart(2, "0")}:00
                         </th>
@@ -762,40 +991,91 @@ function App() {
                     </tr>
                   </thead>
                   <tbody>
-                    {rooms
-                      .filter((item) => room === "all" || item.id === room)
-                      .map((item) => (
-                        <tr key={item.id}>
-                          <th scope="row">
-                            <strong>{item.name}</strong>
-                            <small>
-                              {item.capacity} chỗ · {item.location}
-                            </small>
-                          </th>
-                          {[8, 9, 10, 11, 12].map((hour) => {
-                            const booking = bookings.find(
-                              (b) => b.room === item.id && b.hour === hour,
-                            );
-                            return (
-                              <td key={hour}>
-                                {booking ? (
-                                  <div className={`rb-slot ${booking.color}`}>
-                                    <strong>{booking.title}</strong>
-                                    <small>
-                                      {hour}:00–{hour + 1}:00
-                                    </small>
-                                  </div>
-                                ) : (
-                                  <span className="rb-empty-slot">—</span>
-                                )}
-                              </td>
-                            );
-                          })}
-                        </tr>
-                      ))}
+                    {rooms.length === 0 ? (
+                      <tr>
+                        <td colSpan={SCHEDULE_HOURS.length + 1}>
+                          <span className="rb-empty-slot">
+                            {roomsLoading
+                              ? "Đang tải danh sách phòng..."
+                              : "Chưa có dữ liệu phòng học."}
+                          </span>
+                        </td>
+                      </tr>
+                    ) : (
+                      rooms
+                        .filter((item) => room === "all" || item.id === room)
+                        .map((item) => (
+                          <tr key={item.id}>
+                            <th scope="row">
+                              <strong>{item.name}</strong>
+                              <small>
+                                {item.capacity} chỗ · {item.location}
+                              </small>
+                            </th>
+                            {SCHEDULE_HOURS.map((hour) => {
+                              const booking = bookings.find(
+                                (b) =>
+                                  b.room_id === item.id &&
+                                  b.start_hour <= hour &&
+                                  hour < b.end_hour,
+                              );
+                              return (
+                                <td key={hour}>
+                                  {booking ? (
+                                    <div className={`rb-slot ${booking.color || "mint"}`}>
+                                      <strong>{booking.title}</strong>
+                                      <small>
+                                        {booking.start_hour}:00–{booking.end_hour}:00
+                                      </small>
+                                    </div>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      className="rb-empty-slot rb-empty-slot-btn"
+                                      onClick={() => openBookingModal(item.id, hour)}
+                                      aria-label={`Đặt ${item.name} lúc ${String(hour).padStart(2, "0")}:00`}
+                                    >
+                                      + Đặt
+                                    </button>
+                                  )}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        ))
+                    )}
                   </tbody>
                 </table>
               </div>
+
+              {authUser ? (
+                <MyBookingsPanel
+                  bookings={myBookings}
+                  rooms={rooms}
+                  loading={myBookingsLoading}
+                  error={myBookingsError}
+                  onCancel={handleCancelBooking}
+                />
+              ) : (
+                <section className="rb-my-bookings rb-my-bookings-guest">
+                  <div className="rb-my-bookings-head">
+                    <div>
+                      <h2>Lịch của tôi</h2>
+                      <p>
+                        Đăng nhập để xem danh sách lịch đã đặt và hủy lịch khi
+                        cần.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="rb-btn rb-btn-navy"
+                      onClick={() => setAuthModalOpen(true)}
+                    >
+                      Đăng nhập
+                    </button>
+                  </div>
+                </section>
+              )}
 
               <div className="rb-panel-grid">
                 <article className="rb-panel">
@@ -955,6 +1235,31 @@ function App() {
           </div>
         </div>
       </footer>
+
+      <AuthModal
+        isOpen={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        onSuccess={(user) => {
+          setAuthUser(user);
+          setNotice("");
+        }}
+      />
+
+      <BookingModal
+        isOpen={bookingModalOpen}
+        rooms={rooms}
+        initialRoomId={bookingDefaults.roomId}
+        initialDate={selectedDate}
+        initialStartHour={bookingDefaults.startHour}
+        onClose={() => setBookingModalOpen(false)}
+        onCreated={(created) => {
+          setBookingModalOpen(false);
+          setNotice(
+            `Đã đặt phòng thành công (${String(created.start_hour).padStart(2, "0")}:00–${String(created.end_hour).padStart(2, "0")}:00).`,
+          );
+          setScheduleRefreshToken((prev) => prev + 1);
+        }}
+      />
     </div>
   );
 }

@@ -68,6 +68,7 @@
   font-weight: 500;
   color: var(--text-variant);
   cursor: pointer;
+  white-space: nowrap;
   transition: color 0.2s ease;
   position: relative;
 }
@@ -141,6 +142,7 @@
   border-radius: 9999px;
   font-size: 14px;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
   border: none;
   transition: transform 0.2s ease, background-color 0.2s ease,
@@ -843,6 +845,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  margin-bottom: 16px;
   padding: 14px 20px;
   border-radius: 16px;
   background: #edf4ff;
@@ -874,7 +877,7 @@
 .rb-table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 680px;
+  min-width: 1240px;
 }
 
 .rb-table caption {
@@ -948,6 +951,26 @@
 .rb-empty-slot {
   color: var(--slate-muted);
   font-size: 13px;
+}
+
+.rb-empty-slot-btn {
+  width: 100%;
+  min-height: 44px;
+  border: 1px dashed transparent;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 500;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.rb-empty-slot-btn:hover,
+.rb-empty-slot-btn:focus-visible {
+  outline: none;
+  background: var(--surface-low);
+  border-color: var(--surface-high);
+  color: var(--navy);
 }
 
 .rb-panel-grid {
@@ -1179,4 +1202,362 @@
   .rb-hero {
     min-height: 440px;
   }
+  .rb-auth-email {
+    display: none;
+  }
+}
+
+/* Header Auth */
+.rb-auth-user {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rb-auth-email {
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-variant);
+  background: var(--surface-low);
+  padding: 6px 12px;
+  border-radius: 9999px;
+}
+
+.rb-auth-trigger {
+  height: 38px;
+  padding: 0 16px;
+  font-size: 13px;
+}
+
+/* Auth Modal */
+.rb-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(7, 22, 46, 0.56);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.rb-modal-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--bg);
+  border-radius: 24px;
+  padding: 28px;
+  box-shadow: var(--shadow-hover);
+  border: 1px solid var(--border-hair);
+}
+
+.rb-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.rb-modal-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--slate-muted);
+  margin-bottom: 4px;
+}
+
+.rb-modal-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--navy);
+  letter-spacing: -0.02em;
+}
+
+.rb-modal-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  border: 1px solid var(--surface-high);
+  background: var(--surface-low);
+  color: var(--navy);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s ease;
+}
+
+.rb-modal-close:hover {
+  background: var(--surface-high);
+}
+
+.rb-auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  background: var(--surface-low);
+  border-radius: 9999px;
+  margin-bottom: 20px;
+}
+
+.rb-auth-tab {
+  border: none;
+  background: transparent;
+  color: var(--text-variant);
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 9999px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.rb-auth-tab.active {
+  background: #ffffff;
+  color: var(--navy);
+  box-shadow: var(--shadow-soft);
+}
+
+.rb-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.rb-auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rb-auth-field span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.rb-auth-field input,
+.rb-auth-field select {
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--surface-high);
+  background: var(--surface-low);
+  color: var(--text-main);
+  font-size: 14px;
+  font-family: inherit;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.rb-auth-field input:focus,
+.rb-auth-field select:focus {
+  outline: none;
+  background: #ffffff;
+  border-color: var(--navy);
+}
+
+.rb-booking-hours-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.rb-auth-error {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.rb-auth-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.rb-date-input {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  border: 1px solid var(--surface-high);
+  background: #ffffff;
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.rb-date-input:focus {
+  outline: none;
+  border-color: var(--navy);
+  box-shadow: 0 0 0 3px rgba(15, 29, 64, 0.08);
+}
+
+.rb-schedule-error {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.rb-my-bookings {
+  background: #ffffff;
+  border: 1px solid var(--border-hair);
+  border-radius: 24px;
+  padding: 24px;
+  box-shadow: var(--shadow-soft);
+  margin-bottom: 24px;
+}
+
+.rb-my-bookings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.rb-my-bookings-guest .rb-my-bookings-head {
+  margin-bottom: 0;
+}
+
+.rb-my-bookings-head h2 {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--navy);
+  margin-bottom: 4px;
+}
+
+.rb-my-bookings-head p {
+  font-size: 14px;
+  color: var(--slate-muted);
+}
+
+.rb-my-bookings-loading {
+  font-size: 13px;
+  color: var(--slate-muted);
+}
+
+.rb-my-bookings-empty {
+  font-size: 14px;
+  color: var(--slate-muted);
+  padding: 12px 0 4px;
+}
+
+.rb-my-bookings-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+}
+
+.rb-my-booking-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px solid var(--surface-container);
+  background: var(--surface-low);
+}
+
+.rb-my-booking-item.is-cancelled {
+  opacity: 0.72;
+}
+
+.rb-my-booking-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.rb-my-booking-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.rb-my-booking-room {
+  color: var(--navy);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.rb-status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.rb-status-badge.active {
+  background: #e6f4ee;
+  color: #1f5f46;
+}
+
+.rb-status-badge.cancelled {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.rb-my-booking-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--navy);
+}
+
+.rb-my-booking-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--slate-muted);
+}
+
+.rb-my-booking-actions {
+  flex-shrink: 0;
+}
+
+.rb-btn-danger-outline {
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+.rb-btn-danger-outline:hover:not(:disabled) {
+  background: #fef2f2;
+  border-color: #f87171;
+}
+
+.rb-btn-danger-outline:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }

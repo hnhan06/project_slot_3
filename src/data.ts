@@ -1,15 +1,3 @@
-export const rooms = [
-  { id: "a", name: "Phòng A", capacity: 6, location: "Tầng 2" },
-  { id: "b", name: "Phòng B", capacity: 10, location: "Tầng 2" },
-  { id: "c", name: "Phòng C", capacity: 4, location: "Tầng 3" },
-];
-// Mẫu cố định, không phải kết quả từ API hay lịch đã lưu.
-export const bookings = [
-  { room: "a", hour: 9, title: "Học nhóm React", color: "mint" },
-  { room: "a", hour: 11, title: "Lên ý tưởng", color: "violet" },
-  { room: "b", hour: 10, title: "Team meeting", color: "blue" },
-  { room: "c", hour: 8, title: "Ôn tập cá nhân", color: "sand" },
-];
 export const features = [
   {
     icon: "▦",
