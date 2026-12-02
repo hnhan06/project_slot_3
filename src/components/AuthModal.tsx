@@ -126,9 +126,11 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
         </div>
 
         <form className="rb-auth-form" onSubmit={handleSubmit} noValidate>
-          <label className="rb-auth-field">
+          <label className="rb-auth-field" htmlFor="rb-auth-email">
             <span>Email</span>
             <input
+              id="rb-auth-email"
+              name="email"
               type="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
@@ -139,9 +141,11 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
             />
           </label>
 
-          <label className="rb-auth-field">
+          <label className="rb-auth-field" htmlFor="rb-auth-password">
             <span>Mật khẩu</span>
             <input
+              id="rb-auth-password"
+              name="password"
               type="password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}

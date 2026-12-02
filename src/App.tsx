@@ -83,7 +83,9 @@ function Icon({
     | "chevron-right"
     | "route"
     | "bookmark"
-    | "user-check";
+    | "user-check"
+    | "menu"
+    | "close";
   size?: number;
 }) {
   const props = {
@@ -200,11 +202,30 @@ function Icon({
           <path d="m16 11 2 2 4-4" />
         </svg>
       );
+    case "menu":
+      return (
+        <svg {...props}>
+          <path d="M4 7h16" />
+          <path d="M4 12h16" />
+          <path d="M4 17h16" />
+        </svg>
+      );
+    case "close":
+      return (
+        <svg {...props}>
+          <path d="M18 6 6 18" />
+          <path d="m6 6 12 12" />
+        </svg>
+      );
   }
 }
 
 function App() {
   const [view, setView] = useState<View>("overview");
+  const [activeOverviewSection, setActiveOverviewSection] = useState<
+    "top" | "rooms-showcase" | "bento-features"
+  >("top");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [room, setRoom] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [notice, setNotice] = useState("");
@@ -414,14 +435,13 @@ function App() {
 
         gsap.utils.toArray<HTMLElement>(".js-reveal").forEach((el) => {
           gsap.from(el, {
-            y: 34,
-            opacity: 0,
-            duration: 0.75,
+            y: 24,
+            duration: 0.65,
             ease: "power2.out",
             clearProps: "transform",
             scrollTrigger: {
               trigger: el,
-              start: "top 86%",
+              start: "top 90%",
               once: true,
             },
           });
@@ -431,16 +451,15 @@ function App() {
           const items = group.querySelectorAll(".js-stagger-item");
           if (!items.length) return;
           gsap.from(items, {
-            y: 38,
-            opacity: 0,
-            scale: 0.97,
-            duration: 0.7,
-            stagger: 0.12,
+            y: 28,
+            scale: 0.98,
+            duration: 0.6,
+            stagger: 0.1,
             ease: "power2.out",
             clearProps: "transform",
             scrollTrigger: {
               trigger: group,
-              start: "top 84%",
+              start: "top 88%",
               once: true,
             },
           });
@@ -456,12 +475,18 @@ function App() {
 
   function navigateTo(nextView: View, roomFilter = "all") {
     setView(nextView);
+    if (nextView === "overview") {
+      setActiveOverviewSection("top");
+    }
+    setMobileMenuOpen(false);
     setRoom(roomFilter);
     setNotice("");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function scrollToSection(id: string) {
+  function scrollToSection(id: "rooms-showcase" | "bento-features") {
+    setActiveOverviewSection(id);
+    setMobileMenuOpen(false);
     if (view !== "overview") {
       setView("overview");
       setTimeout(() => {
@@ -497,6 +522,16 @@ function App() {
           <div className="rb-header-left">
             <button
               type="button"
+              className="rb-mobile-menu-btn"
+              aria-label={mobileMenuOpen ? "Đóng menu" : "Mở menu"}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="rb-mobile-drawer"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+            >
+              <Icon name={mobileMenuOpen ? "close" : "menu"} size={20} />
+            </button>
+            <button
+              type="button"
               className="rb-logo"
               onClick={() => navigateTo("overview")}
             >
@@ -505,14 +540,14 @@ function App() {
             <nav className="rb-nav" aria-label="Điều hướng chính">
               <button
                 type="button"
-                className={`rb-nav-link ${view === "overview" ? "active" : ""}`}
+                className={`rb-nav-link ${view === "overview" && activeOverviewSection === "top" ? "active" : ""}`}
                 onClick={() => navigateTo("overview")}
               >
                 Tổng quan
               </button>
               <button
                 type="button"
-                className="rb-nav-link"
+                className={`rb-nav-link ${view === "overview" && activeOverviewSection === "rooms-showcase" ? "active" : ""}`}
                 onClick={() => scrollToSection("rooms-showcase")}
               >
                 Phòng học
@@ -526,7 +561,7 @@ function App() {
               </button>
               <button
                 type="button"
-                className="rb-nav-link"
+                className={`rb-nav-link ${view === "overview" && activeOverviewSection === "bento-features" ? "active" : ""}`}
                 onClick={() => scrollToSection("bento-features")}
               >
                 Chức năng
@@ -542,10 +577,13 @@ function App() {
           </div>
 
           <div className="rb-header-right">
-            <label className="rb-search" aria-label="Tìm kiếm phòng học">
+            <label className="rb-search" htmlFor="rb-header-search">
               <Icon name="search" size={16} />
               <input
+                id="rb-header-search"
+                name="search"
                 type="text"
+                aria-label="Tìm kiếm phòng học"
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
@@ -556,7 +594,7 @@ function App() {
             </label>
             <button
               type="button"
-              className="rb-btn rb-btn-navy"
+              className="rb-btn rb-btn-navy rb-header-book-btn"
               onClick={() => openBookingModal()}
             >
               Đặt phòng ngay
@@ -593,6 +631,74 @@ function App() {
             </button>
           </div>
         </div>
+        {mobileMenuOpen && (
+          <div id="rb-mobile-drawer" className="rb-mobile-drawer">
+            <div className="rb-container rb-mobile-drawer-inner">
+              <label className="rb-mobile-search" htmlFor="rb-mobile-search">
+                <Icon name="search" size={16} />
+                <input
+                  id="rb-mobile-search"
+                  name="mobileSearch"
+                  type="text"
+                  aria-label="Tìm kiếm phòng học trên di động"
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    if (view !== "overview") setView("overview");
+                  }}
+                  placeholder="Tìm phòng học, tầng, sức chứa..."
+                />
+              </label>
+              <nav className="rb-mobile-nav" aria-label="Điều hướng di động">
+                <button
+                  type="button"
+                  className={`rb-mobile-nav-link ${view === "overview" && activeOverviewSection === "top" ? "active" : ""}`}
+                  onClick={() => navigateTo("overview")}
+                >
+                  Tổng quan
+                </button>
+                <button
+                  type="button"
+                  className={`rb-mobile-nav-link ${view === "overview" && activeOverviewSection === "rooms-showcase" ? "active" : ""}`}
+                  onClick={() => scrollToSection("rooms-showcase")}
+                >
+                  Phòng học
+                </button>
+                <button
+                  type="button"
+                  className={`rb-mobile-nav-link ${view === "schedule" ? "active" : ""}`}
+                  onClick={() => navigateTo("schedule")}
+                >
+                  Lịch phòng
+                </button>
+                <button
+                  type="button"
+                  className={`rb-mobile-nav-link ${view === "overview" && activeOverviewSection === "bento-features" ? "active" : ""}`}
+                  onClick={() => scrollToSection("bento-features")}
+                >
+                  Chức năng
+                </button>
+                <button
+                  type="button"
+                  className={`rb-mobile-nav-link ${view === "learning" ? "active" : ""}`}
+                  onClick={() => navigateTo("learning")}
+                >
+                  Lộ trình
+                </button>
+              </nav>
+              <button
+                type="button"
+                className="rb-btn rb-btn-navy rb-mobile-book-btn"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  openBookingModal();
+                }}
+              >
+                Đặt phòng ngay
+              </button>
+            </div>
+          </div>
+        )}
       </header>
 
       <main className="rb-main">
@@ -950,6 +1056,8 @@ function App() {
                 </div>
                 <div className="rb-filter-group">
                   <input
+                    id="rb-schedule-date"
+                    name="scheduleDate"
                     type="date"
                     aria-label="Chọn ngày"
                     className="rb-date-input"

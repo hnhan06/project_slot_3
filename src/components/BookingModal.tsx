@@ -138,9 +138,11 @@ function BookingModalForm({
         </div>
 
         <form className="rb-auth-form" onSubmit={handleSubmit} noValidate>
-          <label className="rb-auth-field">
+          <label className="rb-auth-field" htmlFor="rb-booking-room">
             <span>Phòng học</span>
             <select
+              id="rb-booking-room"
+              name="roomId"
               value={effectiveRoomId}
               onChange={(event) => setRoomId(event.target.value)}
               disabled={submitting}
@@ -158,9 +160,11 @@ function BookingModalForm({
             </select>
           </label>
 
-          <label className="rb-auth-field">
+          <label className="rb-auth-field" htmlFor="rb-booking-date">
             <span>Ngày đặt</span>
             <input
+              id="rb-booking-date"
+              name="date"
               type="date"
               value={date}
               onChange={(event) => setDate(event.target.value)}
@@ -170,9 +174,11 @@ function BookingModalForm({
           </label>
 
           <div className="rb-booking-hours-row">
-            <label className="rb-auth-field">
+            <label className="rb-auth-field" htmlFor="rb-booking-start-hour">
               <span>Giờ bắt đầu</span>
               <select
+                id="rb-booking-start-hour"
+                name="startHour"
                 value={startHour}
                 onChange={(event) => setStartHour(Number(event.target.value))}
                 disabled={submitting}
@@ -185,9 +191,11 @@ function BookingModalForm({
               </select>
             </label>
 
-            <label className="rb-auth-field">
+            <label className="rb-auth-field" htmlFor="rb-booking-end-hour">
               <span>Giờ kết thúc</span>
               <select
+                id="rb-booking-end-hour"
+                name="endHour"
                 value={endHour}
                 onChange={(event) => setEndHour(Number(event.target.value))}
                 disabled={submitting}
@@ -201,9 +209,11 @@ function BookingModalForm({
             </label>
           </div>
 
-          <label className="rb-auth-field">
+          <label className="rb-auth-field" htmlFor="rb-booking-title">
             <span>Mục đích sử dụng</span>
             <input
+              id="rb-booking-title"
+              name="title"
               type="text"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
