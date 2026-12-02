@@ -61,6 +61,7 @@ REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.rooms FROM anon, authenticated
 REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.bookings FROM anon, authenticated;
 GRANT SELECT ON public.rooms TO anon, authenticated;
 GRANT SELECT ON public.bookings TO anon, authenticated;
+GRANT ALL ON public.rooms, public.bookings TO service_role;
 
 -- Rooms: publicly readable by anon and authenticated users
 DROP POLICY IF EXISTS "rooms_select_public" ON public.rooms;

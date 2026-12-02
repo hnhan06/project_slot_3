@@ -139,8 +139,8 @@ describe.skipIf(!hasLiveSupabase)(
     it("completes the full booking lifecycle via auth & booking services: signUp/signIn -> rooms -> create -> refetch -> conflict -> adjacent -> forbidden cancel -> owner cancel -> rebook", async () => {
       const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       const password = `AcceptPass!${suffix}`;
-      const sv1Email = `e2e-sv1-${suffix}@roombook.local`;
-      const sv2Email = `e2e-sv2-${suffix}@roombook.local`;
+      const sv1Email = `e2e.sv1.${suffix}@gmail.com`;
+      const sv2Email = `e2e.sv2.${suffix}@gmail.com`;
       const targetDate = getFutureVnDate(21);
       const targetRoomId = "a";
 
